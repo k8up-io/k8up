@@ -74,7 +74,8 @@ func MutateBatchJob(ctx context.Context, batchJob *batchv1.Job, jobObj k8upv1.Jo
 		batchJob.Spec.Template.Spec.Containers = make([]corev1.Container, 1)
 	}
 
-	batchJob.Spec.Template.Spec.Containers[0].Resources = config.Obj.GetResources()
+	resources := config.Obj.GetResources()
+	batchJob.Spec.Template.Spec.Containers[0].Resources = resources
 
 	podConfig, err := jobObj.GetPodConfig(ctx, c)
 	if err != nil {
@@ -98,6 +99,12 @@ func MutateBatchJob(ctx context.Context, batchJob *batchv1.Job, jobObj k8upv1.Jo
 		}
 	}
 
+	// The merge replaces the containers list as a whole, so a PodConfig containers entry that doesn't set
+	// its own resources would silently drop the ones from resourceRequirementsTemplate. Keep those.
+	if isEmptyResources(batchJob.Spec.Template.Spec.Containers[0].Resources) {
+		batchJob.Spec.Template.Spec.Containers[0].Resources = resources
+	}
+
 	// Override the most important fields after the merge.
 	batchJob.Spec.Template.Spec.Containers[0].Name = config.Obj.GetType().String()
 	batchJob.Spec.Template.Spec.Containers[0].Image = cfg.Config.BackupImage
@@ -110,6 +117,10 @@ func MutateBatchJob(ctx context.Context, batchJob *batchv1.Job, jobObj k8upv1.Jo
 	}
 
 	return controllerruntime.SetControllerReference(jobObj, batchJob, config.Client.Scheme())
+}
+
+func isEmptyResources(r corev1.ResourceRequirements) bool {
+	return len(r.Limits) == 0 && len(r.Requests) == 0 && len(r.Claims) == 0
 }
 
 func ReconcileJobStatus(ctx context.Context, key types.NamespacedName, client client.Client, obj k8upv1.JobObject) error {

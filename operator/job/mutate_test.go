@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
@@ -74,4 +75,53 @@ func ptrValue(p *int64) any {
 		return nil
 	}
 	return *p
+}
+
+func TestMutateBatchJob_PodConfigContainerKeepsResources(t *testing.T) {
+	scheme := runtime.NewScheme()
+	require.NoError(t, clientgoscheme.AddToScheme(scheme))
+	require.NoError(t, k8upv1.AddToScheme(scheme))
+
+	generated := corev1.ResourceRequirements{Requests: corev1.ResourceList{
+		corev1.ResourceCPU: resource.MustParse("50m"),
+	}}
+	own := corev1.ResourceRequirements{Limits: corev1.ResourceList{
+		corev1.ResourceMemory: resource.MustParse("1Gi"),
+	}}
+
+	tests := map[string]struct {
+		container corev1.Container
+		want      corev1.ResourceRequirements
+	}{
+		"ContainerWithoutResourcesKeepsGenerated": {
+			container: corev1.Container{Name: "k8up"},
+			want:      generated,
+		},
+		"ContainerResourcesWin": {
+			container: corev1.Container{Name: "k8up", Resources: own},
+			want:      own,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			podConfig := &k8upv1.PodConfig{
+				ObjectMeta: metav1.ObjectMeta{Name: "pinned", Namespace: "ns"},
+				Spec: k8upv1.PodConfigSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{
+					NodeSelector: map[string]string{"storage": "true"},
+					Containers:   []corev1.Container{tc.container},
+				}}},
+			}
+			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(podConfig).Build()
+			backup := &k8upv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "backup", Namespace: "ns"}}
+			backup.Spec.Resources = generated
+			backup.Spec.PodConfigRef = &corev1.LocalObjectReference{Name: "pinned"}
+			batchJob := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Name: "backup", Namespace: "ns"}}
+
+			err := MutateBatchJob(context.Background(), batchJob, backup, NewConfig(c, backup, "s3:endpoint/bucket"), c)
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.want, batchJob.Spec.Template.Spec.Containers[0].Resources)
+			assert.Equal(t, map[string]string{"storage": "true"}, batchJob.Spec.Template.Spec.NodeSelector)
+		})
+	}
 }
