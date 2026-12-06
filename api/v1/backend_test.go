@@ -100,6 +100,21 @@ var tests = map[string]struct {
 		},
 		expectedRepositoryString: "gs:bucket:/",
 	},
+	"GivenGcsBackendWithPath_ThenExpectGcsBucketAndPath": {
+		givenBackend: &Backend{
+			GCS: &GCSSpec{
+				Bucket:               "bucket",
+				Path:                 "/path/to/my/folder/",
+				AccessTokenSecretRef: newSecretRef("token"),
+				ProjectIDSecretRef:   newSecretRef("id"),
+			},
+		},
+		expectedVars: map[string]*corev1.EnvVarSource{
+			cfg.GcsAccessTokenEnvName: {SecretKeyRef: newSecretRef("token")},
+			cfg.GcsProjectIDEnvName:   {SecretKeyRef: newSecretRef("id")},
+		},
+		expectedRepositoryString: "gs:bucket:/path/to/my/folder",
+	},
 	"GivenS3Backend_ThenExpectS3EndpointURLWithBucket": {
 		givenBackend: &Backend{
 			S3: &S3Spec{

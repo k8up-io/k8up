@@ -253,7 +253,9 @@ func (in *S3Spec) RestoreEnvVars() map[string]*corev1.EnvVar {
 }
 
 type GCSSpec struct {
-	Bucket               string                    `json:"bucket,omitempty"`
+	Bucket string `json:"bucket,omitempty"`
+	// Path is an optional path inside the bucket under which the repository is stored.
+	Path                 string                    `json:"path,omitempty"`
 	ProjectIDSecretRef   *corev1.SecretKeySelector `json:"projectIDSecretRef,omitempty"`
 	AccessTokenSecretRef *corev1.SecretKeySelector `json:"accessTokenSecretRef,omitempty"`
 }
@@ -265,9 +267,9 @@ func (in *GCSSpec) EnvVars(vars map[string]*corev1.EnvVarSource) map[string]*cor
 	return vars
 }
 
-// String returns "gs:bucket:/"
+// String returns "gs:bucket:/", followed by the path if a path is set.
 func (in *GCSSpec) String() string {
-	return fmt.Sprintf("gs:%s:/", in.Bucket)
+	return fmt.Sprintf("gs:%s:/%s", in.Bucket, strings.Trim(in.Path, "/"))
 }
 
 type AzureSpec struct {
