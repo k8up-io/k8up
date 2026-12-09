@@ -2,6 +2,7 @@ package kubernetes
 
 import (
 	"context"
+	"strings"
 
 	"github.com/go-logr/logr"
 	k8upv1 "github.com/k8up-io/k8up/v2/api/v1"
@@ -14,6 +15,10 @@ import (
 // It will remove any snapshots on the cluster that are not present in the list.
 func SyncSnapshotList(ctx context.Context, list []dto.Snapshot, namespace, repository string, l logr.Logger) error {
 
+	// The REST backend's repository URL carries the user and password: kept in the Snapshot objects,
+	// it would show them to anyone who can read Snapshots, and a credential rotation would no longer
+	// match the objects already there.
+	repository = withoutCredentials(repository)
 	newList := filterAndConvert(list, namespace, repository)
 	oldList := &k8upv1.SnapshotList{}
 
@@ -28,6 +33,11 @@ func SyncSnapshotList(ctx context.Context, list []dto.Snapshot, namespace, repos
 	}
 
 	oldList = filterByRepo(oldList, repository)
+
+	err = removeCredentials(ctx, oldList, repository, kube)
+	if err != nil {
+		return err
+	}
 
 	err = createNewSnapshots(ctx, newList, oldList, kube)
 	if err != nil {
@@ -122,10 +132,43 @@ func filterByRepo(list *k8upv1.SnapshotList, repo string) *k8upv1.SnapshotList {
 
 	for _, snap := range list.Items {
 		snap := snap
-		if *snap.Spec.Repository == repo {
+		if snap.Spec.Repository != nil && withoutCredentials(*snap.Spec.Repository) == repo {
 			filteredList.Items = append(filteredList.Items, snap)
 		}
 	}
 
 	return filteredList
+}
+
+// withoutCredentials removes the user info from a repository URL such as
+// "rest:https://user:password@host/path", and returns other repositories unchanged.
+func withoutCredentials(repo string) string {
+	scheme, rest, ok := strings.Cut(repo, "://")
+	if !ok {
+		return repo
+	}
+	hostEnd := strings.Index(rest, "/")
+	if hostEnd < 0 {
+		hostEnd = len(rest)
+	}
+	at := strings.LastIndex(rest[:hostEnd], "@")
+	if at < 0 {
+		return repo
+	}
+	return scheme + "://" + rest[at+1:]
+}
+
+// removeCredentials updates the Snapshots that older versions stored with the credentials in their repository.
+func removeCredentials(ctx context.Context, list *k8upv1.SnapshotList, repo string, kube client.Client) error {
+	for i := range list.Items {
+		snap := &list.Items[i]
+		if *snap.Spec.Repository == repo {
+			continue
+		}
+		snap.Spec.Repository = &repo
+		if err := client.IgnoreNotFound(kube.Update(ctx, snap)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
