@@ -29,8 +29,8 @@ const (
 	B2AccountIDEnvName  = "B2_ACCOUNT_ID"
 	B2AccountKeyEnvName = "B2_ACCOUNT_KEY"
 
-	RestUserEnvName     = "USER"
-	RestPasswordEnvName = "PASSWORD"
+	RestUserEnvName     = "RESTIC_REST_USERNAME"
+	RestPasswordEnvName = "RESTIC_REST_PASSWORD"
 
 	InsecureAllowPodExecSPDYFallback = "INSECURE_ALLOW_PODEXEC_SPDY_FALLBACK"
 )

@@ -63,8 +63,8 @@ func (e *EnvVarConverter) Convert() []corev1.EnvVar {
 			envVar.Value = *value.stringEnv
 		}
 		if key == cfg.ResticRepositoryEnvName {
-			// set repository env var at the end so the rest backend url
-			// can use previous set rest server credentials
+			// set repository env var at the end so it can reference
+			// previously set env vars via $(VAR) expansion
 			repositoryVar = envVar
 			repositoryVarSet = true
 		} else {
