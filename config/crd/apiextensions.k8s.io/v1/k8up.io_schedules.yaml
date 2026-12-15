@@ -266,6 +266,10 @@ spec:
                             x-kubernetes-map-type: atomic
                           bucket:
                             type: string
+                          path:
+                            description: Path is an optional path inside the bucket
+                              under which the repository is stored.
+                            type: string
                           projectIDSecretRef:
                             description: SecretKeySelector selects a key of a Secret.
                             properties:
@@ -1414,6 +1418,10 @@ spec:
                         x-kubernetes-map-type: atomic
                       bucket:
                         type: string
+                      path:
+                        description: Path is an optional path inside the bucket under
+                          which the repository is stored.
+                        type: string
                       projectIDSecretRef:
                         description: SecretKeySelector selects a key of a Secret.
                         properties:
@@ -1889,6 +1897,10 @@ spec:
                             type: object
                             x-kubernetes-map-type: atomic
                           bucket:
+                            type: string
+                          path:
+                            description: Path is an optional path inside the bucket
+                              under which the repository is stored.
                             type: string
                           projectIDSecretRef:
                             description: SecretKeySelector selects a key of a Secret.
@@ -2941,6 +2953,10 @@ spec:
                             type: object
                             x-kubernetes-map-type: atomic
                           bucket:
+                            type: string
+                          path:
+                            description: Path is an optional path inside the bucket
+                              under which the repository is stored.
                             type: string
                           projectIDSecretRef:
                             description: SecretKeySelector selects a key of a Secret.
@@ -4188,6 +4204,10 @@ spec:
                             x-kubernetes-map-type: atomic
                           bucket:
                             type: string
+                          path:
+                            description: Path is an optional path inside the bucket
+                              under which the repository is stored.
+                            type: string
                           projectIDSecretRef:
                             description: SecretKeySelector selects a key of a Secret.
                             properties:
@@ -5259,6 +5279,10 @@ spec:
                             type: object
                             x-kubernetes-map-type: atomic
                           bucket:
+                            type: string
+                          path:
+                            description: Path is an optional path inside the bucket
+                              under which the repository is stored.
                             type: string
                           projectIDSecretRef:
                             description: SecretKeySelector selects a key of a Secret.
