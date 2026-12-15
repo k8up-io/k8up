@@ -61,6 +61,7 @@ func (g *Generic) CleanupOldResources(ctx context.Context, typ jobObjectList, ru
 	// evict every recent job from a less busy one — making backups look like
 	// they never ran. Restrict cleanup to siblings of the running job.
 	siblings := filterByController(typ.GetJobObjects(), runningJob)
+	siblings = withCurrentJob(siblings, runningJob)
 
 	cl := cleaner.NewObjectCleaner(g.Client, runningJob)
 	deleted, err := cl.CleanOldObjects(ctx, siblings)
@@ -70,6 +71,21 @@ func (g *Generic) CleanupOldResources(ctx context.Context, typ jobObjectList, ru
 	}
 	g.SetConditionTrueWithMessage(ctx, k8upv1.ConditionScrubbed, k8upv1.ReasonSucceeded, "Deleted %d resources", deleted)
 
+}
+
+func withCurrentJob(jobs k8upv1.JobObjectList, runningJob CleanupJobObject) k8upv1.JobObjectList {
+	current, ok := runningJob.(k8upv1.JobObject)
+	if !ok {
+		return jobs
+	}
+	for i, j := range jobs {
+		if j.GetNamespace() == current.GetNamespace() && j.GetName() == current.GetName() {
+			// The cache may not reflect the current job's latest status yet.
+			jobs[i] = current
+			return jobs
+		}
+	}
+	return append(jobs, current)
 }
 
 // filterByController returns only those jobs that share the same owner UID as

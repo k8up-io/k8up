@@ -109,6 +109,90 @@ func TestCleanupOldResources_DoesNotEvictOtherSchedulesBackups(t *testing.T) {
 	assert.True(t, remaining["b-older"], "schedule-b's backups must not be touched by schedule-a's cleanup")
 }
 
+func TestCleanupOldResources_CountsCurrentBackupWithStaleStatus(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		limit     int
+		remaining []string
+	}{
+		{name: "limit_zero", limit: 0, remaining: []string{}},
+		{name: "limit_one", limit: 1, remaining: []string{"a-new"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const ns = "myns"
+			ctx := context.Background()
+			scheme := runtime.NewScheme()
+			require.NoError(t, clientgoscheme.AddToScheme(scheme))
+			require.NoError(t, k8upv1.AddToScheme(scheme))
+
+			now := time.Now()
+			current := newSuccessfulBackup("a-new", ns, "schedule-a", now)
+			current.UID = types.UID("current-backup")
+			current.Spec.SuccessfulJobsHistoryLimit = ptr.To(tc.limit)
+			stale := current.DeepCopy()
+			stale.Status = k8upv1.Status{}
+			old := newSuccessfulBackup("a-old", ns, "schedule-a", now.Add(-time.Hour))
+			older := newSuccessfulBackup("a-older", ns, "schedule-a", now.Add(-2*time.Hour))
+
+			fclient := fake.NewClientBuilder().
+				WithScheme(scheme).
+				WithStatusSubresource(&k8upv1.Backup{}).
+				WithObjects(stale, old, older).
+				Build()
+
+			g := &Generic{Config: job.Config{Client: fclient, Obj: current}}
+			g.CleanupOldResources(ctx, &k8upv1.BackupList{}, current)
+
+			after := &k8upv1.BackupList{}
+			require.NoError(t, fclient.List(ctx, after))
+			remaining := make([]string, 0, len(after.Items))
+			for _, b := range after.Items {
+				if b.DeletionTimestamp == nil {
+					remaining = append(remaining, b.Name)
+				}
+			}
+			assert.ElementsMatch(t, tc.remaining, remaining)
+		})
+	}
+}
+
+func TestCleanupOldResources_CountsCurrentBackupOnceWithDifferentCachedUID(t *testing.T) {
+	const ns = "myns"
+	ctx := context.Background()
+	scheme := runtime.NewScheme()
+	require.NoError(t, clientgoscheme.AddToScheme(scheme))
+	require.NoError(t, k8upv1.AddToScheme(scheme))
+
+	now := time.Now()
+	current := newSuccessfulBackup("a-new", ns, "schedule-a", now)
+	current.UID = types.UID("current-backup")
+	current.Spec.SuccessfulJobsHistoryLimit = ptr.To(1)
+	stale := newSuccessfulBackup("a-new", ns, "schedule-a", now.Add(-3*time.Hour))
+	stale.UID = types.UID("stale-uid")
+	stale.Status.Conditions[0].LastTransitionTime = metav1.NewTime(now.Add(-3 * time.Hour))
+	old := newSuccessfulBackup("a-old", ns, "schedule-a", now.Add(-time.Hour))
+	older := newSuccessfulBackup("a-older", ns, "schedule-a", now.Add(-2*time.Hour))
+
+	fclient := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithStatusSubresource(&k8upv1.Backup{}).
+		WithObjects(stale, old, older).
+		Build()
+
+	g := &Generic{Config: job.Config{Client: fclient, Obj: current}}
+	g.CleanupOldResources(ctx, &k8upv1.BackupList{}, current)
+
+	after := &k8upv1.BackupList{}
+	require.NoError(t, fclient.List(ctx, after))
+	remaining := make([]string, 0, len(after.Items))
+	for _, b := range after.Items {
+		if b.DeletionTimestamp == nil {
+			remaining = append(remaining, b.Name)
+		}
+	}
+	assert.ElementsMatch(t, []string{"a-new"}, remaining)
+}
+
 // backupOwnedBy returns a Backup whose controlling OwnerReference UID is set
 // to ownerUID. An empty ownerUID produces a Backup with no controller.
 func backupOwnedBy(name, ownerUID string) k8upv1.Backup {
