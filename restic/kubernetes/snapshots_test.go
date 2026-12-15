@@ -246,3 +246,52 @@ func Test_createNewSnapshots_AlreadyExists(t *testing.T) {
 	assert.NoError(t, kube.Get(context.Background(), client.ObjectKey{Namespace: "ns", Name: "b"}, &k8upv1.Snapshot{}),
 		"snapshots after the already existing one must still be created")
 }
+
+func Test_withoutCredentials(t *testing.T) {
+	tests := map[string]string{
+		"rest:https://user:pass@host:8000/path/": "rest:https://host:8000/path/",
+		"rest:http://user:p@ss@host/":            "rest:http://host/",
+		"rest:http://user@host":                  "rest:http://host",
+		"rest:http://host:8000/path/":            "rest:http://host:8000/path/",
+		"s3:https://s3.example.com/bucket":       "s3:https://s3.example.com/bucket",
+		"s3:s3.example.com/bucket":               "s3:s3.example.com/bucket",
+		"/data/repo":                             "/data/repo",
+	}
+	for repo, want := range tests {
+		t.Run(repo, func(t *testing.T) {
+			assert.Equal(t, want, withoutCredentials(repo))
+		})
+	}
+}
+
+func Test_filterByRepo_IgnoresCredentials(t *testing.T) {
+	list := &k8upv1.SnapshotList{Items: []k8upv1.Snapshot{
+		{Spec: k8upv1.SnapshotSpec{Repository: ptr.To("rest:http://user:old@host/repo/")}},
+		{Spec: k8upv1.SnapshotSpec{Repository: ptr.To("rest:http://host/repo/")}},
+		{Spec: k8upv1.SnapshotSpec{Repository: ptr.To("rest:http://host/other/")}},
+		{Spec: k8upv1.SnapshotSpec{}},
+	}}
+
+	got := filterByRepo(list, "rest:http://host/repo/")
+
+	assert.Len(t, got.Items, 2, "a Snapshot stored with older credentials belongs to the same repository")
+}
+
+func Test_removeCredentials(t *testing.T) {
+	scheme := runtime.NewScheme()
+	require.NoError(t, k8upv1.AddToScheme(scheme))
+
+	old := k8upv1.Snapshot{
+		ObjectMeta: metav1.ObjectMeta{Name: "a", Namespace: "ns"},
+		Spec:       k8upv1.SnapshotSpec{ID: ptr.To("a"), Repository: ptr.To("rest:http://user:pass@host/repo/")},
+	}
+	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(&old).Build()
+	list := &k8upv1.SnapshotList{}
+	require.NoError(t, kube.List(context.Background(), list))
+
+	require.NoError(t, removeCredentials(context.Background(), list, "rest:http://host/repo/", kube))
+
+	got := &k8upv1.Snapshot{}
+	require.NoError(t, kube.Get(context.Background(), client.ObjectKey{Namespace: "ns", Name: "a"}, got))
+	assert.Equal(t, "rest:http://host/repo/", *got.Spec.Repository)
+}
