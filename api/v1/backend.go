@@ -345,10 +345,12 @@ func (in *RestServerSpec) EnvVars(vars map[string]*corev1.EnvVarSource) map[stri
 	return vars
 }
 
-// String returns "rest:URL"
+// String returns "rest:URL".
+// The credentials are not part of the URL: restic reads them from the
+// RESTIC_REST_USERNAME and RESTIC_REST_PASSWORD environment variables (see EnvVars),
+// so they don't show up in logs or Snapshot resources.
 func (in *RestServerSpec) String() string {
-	protocol, url, _ := strings.Cut(in.URL, "://")
-	return fmt.Sprintf("rest:%s://%s:%s@%s", protocol, "$(USER)", "$(PASSWORD)", url)
+	return "rest:" + in.URL
 }
 
 type TLSOptions struct {

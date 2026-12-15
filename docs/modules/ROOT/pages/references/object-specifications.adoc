@@ -435,6 +435,10 @@ Settings:
 * `userSecretRef`: Kubernetes secret reference containing the basic auth user
 * `passwordSecretReg`: Kubernetes secret reference containing the basic auth password
 
+The credentials are passed to restic via the `RESTIC_REST_USERNAME` and `RESTIC_REST_PASSWORD` environment variables and are not embedded in the repository URL, so they don't show up in logs or in `Snapshot` objects.
+Don't put credentials into `url` itself.
+If the repository URL contains credentials anyway, they are removed from the repository of the `Snapshot` objects.
+
 == PreBackupPod
 
 PreBackupPods are objects that live in the namespace that should be backed up.
