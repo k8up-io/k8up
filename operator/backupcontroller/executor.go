@@ -93,6 +93,12 @@ func (b *BackupExecutor) listAndFilterPVCs(ctx context.Context, annotation strin
 	}
 
 	for _, pvc := range claimlist.Items {
+		// The kubelet refuses to start a pod that mounts a terminating PVC, so
+		// including one would leave the whole backup Pending.
+		if pvc.DeletionTimestamp != nil {
+			log.Info("PVC is being deleted, skipping PVC", "pvc", pvc.GetName())
+			continue
+		}
 		if pvc.Status.Phase != corev1.ClaimBound {
 			log.Info("PVC is not bound, skipping PVC", "pvc", pvc.GetName())
 			continue
