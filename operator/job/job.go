@@ -137,9 +137,8 @@ func ReconcileJobStatus(ctx context.Context, key types.NamespacedName, client cl
 		return nil
 	}
 
-	err = EnsureCredentialSecret(ctx, client, batchJob)
-	if err != nil {
-		return fmt.Errorf("creating credential secret: %w", err)
+	if err := EnsureCredentialSecret(ctx, client, batchJob); err != nil {
+		log.Error(err, "could not ensure credential secret", "job", key)
 	}
 
 	UpdateStatus(ctx, batchJob, obj)

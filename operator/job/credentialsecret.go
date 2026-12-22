@@ -153,7 +153,7 @@ func EnsureCredentialSecret(ctx context.Context, c client.Client, batchJob *batc
 		Data:      data,
 	}
 
-	if err := controllerutil.SetControllerReference(batchJob, secret, c.Scheme()); err != nil {
+	if err := controllerutil.SetControllerReference(batchJob, secret, c.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
 		return fmt.Errorf("setting ownerref on credential secret for job %s/%s: %w", batchJob.Namespace, batchJob.Name, err)
 	}
 
