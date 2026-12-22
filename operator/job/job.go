@@ -137,6 +137,11 @@ func ReconcileJobStatus(ctx context.Context, key types.NamespacedName, client cl
 		return nil
 	}
 
+	err = EnsureCredentialSecret(ctx, client, batchJob)
+	if err != nil {
+		return fmt.Errorf("creating credential secret: %w", err)
+	}
+
 	UpdateStatus(ctx, batchJob, obj)
 
 	log.V(1).Info("updating status")
@@ -175,10 +180,12 @@ func HasSucceeded(conditions []batchv1.JobCondition) bool {
 	successCond := FindStatusCondition(conditions, batchv1.JobComplete)
 	return successCond != nil && successCond.Status == corev1.ConditionTrue
 }
+
 func HasFailed(conditions []batchv1.JobCondition) bool {
 	failedCond := FindStatusCondition(conditions, batchv1.JobFailed)
 	return failedCond != nil && failedCond.Status == corev1.ConditionTrue
 }
+
 func HasStarted(conditions []batchv1.JobCondition) bool {
 	successCond := FindStatusCondition(conditions, batchv1.JobComplete)
 	failedCond := FindStatusCondition(conditions, batchv1.JobFailed)
@@ -196,6 +203,7 @@ func SetSucceeded(ctx context.Context, name, ns string, typ k8upv1.JobType, objS
 	objStatus.SetSucceeded(message)
 	objStatus.SetFinished(fmt.Sprintf("job '%s' completed successfully", name))
 }
+
 func SetFailed(ctx context.Context, name, ns string, typ k8upv1.JobType, objStatus *k8upv1.Status, message string) {
 	log := controllerruntime.LoggerFrom(ctx)
 
