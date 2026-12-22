@@ -311,7 +311,7 @@ func (b *BackupExecutor) startBackup(ctx context.Context) error {
 
 	index := 0
 	for name, batchJob := range backupJobs {
-		_, err = controllerruntime.CreateOrUpdate(ctx, b.Client, batchJob.job, func() error {
+		err = executor.CreateOrUpdateJob(ctx, b.Client, batchJob.job, func() error {
 			mutateErr := job.MutateBatchJob(ctx, batchJob.job, b.backup, b.Config, b.Client)
 			if mutateErr != nil {
 				return mutateErr
