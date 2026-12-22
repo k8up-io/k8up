@@ -249,13 +249,14 @@ func Test_createNewSnapshots_AlreadyExists(t *testing.T) {
 
 func Test_withoutCredentials(t *testing.T) {
 	tests := map[string]string{
-		"rest:https://user:pass@host:8000/path/": "rest:https://host:8000/path/",
-		"rest:http://user:p@ss@host/":            "rest:http://host/",
-		"rest:http://user@host":                  "rest:http://host",
-		"rest:http://host:8000/path/":            "rest:http://host:8000/path/",
-		"s3:https://s3.example.com/bucket":       "s3:https://s3.example.com/bucket",
-		"s3:s3.example.com/bucket":               "s3:s3.example.com/bucket",
-		"/data/repo":                             "/data/repo",
+		"rest:https://user:pass@host:8000/path/":     "rest:https://host:8000/path/",
+		"rest:http://user:p@ss@host/":                "rest:http://host/",
+		"rest:http://user@host":                      "rest:http://host",
+		"rest:https://$(USER):$(PASSWORD)@host/repo": "rest:https://host/repo",
+		"rest:http://host:8000/path/":                "rest:http://host:8000/path/",
+		"s3:https://s3.example.com/bucket":           "s3:https://s3.example.com/bucket",
+		"s3:s3.example.com/bucket":                   "s3:s3.example.com/bucket",
+		"/data/repo":                                 "/data/repo",
 	}
 	for repo, want := range tests {
 		t.Run(repo, func(t *testing.T) {
