@@ -404,6 +404,7 @@ Settings:
 * `projectIDSecretRef`: Kubernetes secret reference containing the Google project ID
 * `accessTokenSecretRef`: Kubernetes secret reference containing the Google access token
 * `bucket`: name of the bucket that should be used
+* `path`: optional path inside the bucket under which the repository is stored
 
 === B2
 
