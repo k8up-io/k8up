@@ -33,7 +33,7 @@ cd k8up/docs/modules/ROOT/examples/tutorial
 
 == Tutorial
 
-It consists of eight steps to be executed in sequence:
+It consists of seven steps to be executed in sequence:
 
 . <<step_1, Setting up the cluster>>.
 . <<step_2, Creating a blog>>.
@@ -371,7 +371,7 @@ The schedule can also specify `archive` and `check` tasks to be executed regular
 [source,yaml]
 ....
 archive:
-  schedule: '0 0 1 * *'       # archive every week
+  schedule: '0 0 1 * *'       # archive every month
   restoreMethod:
     s3:
       endpoint: http://minio:9000
@@ -383,11 +383,11 @@ archive:
         name: backup-credentials
         key: password
 check:
-  schedule: '0 1 * * 1'      # monthly check
+  schedule: '0 1 * * 1'      # weekly check
   promURL: http://minio:9000
 ....
 
-Run the `kubectl apply -f k8up/schedule.yaml` command. This will setup an automatic schedule to backup the PVCs every 5 minutes (for minutes that are divisors of 5).
+Run the `kubectl apply -f k8up/schedule.yaml` command. This will setup an automatic schedule to backup the PVCs every 2 minutes.
 
 Now wait for a bit more than 2 minutes. Then run `restic snapshots` again and watch more backups appearing in the repository.
 
