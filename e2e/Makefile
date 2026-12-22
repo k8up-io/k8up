@@ -45,4 +45,4 @@ e2e/node_modules:
 	@npm --prefix ./e2e install
 
 e2e-cmctl:
-	@command -v cmctl > /dev/null || $(GO_EXEC) install github.com/cert-manager/cmctl/v2@latest
+	@command -v cmctl > /dev/null || $(GO_EXEC) install github.com/cert-manager/cmctl/v2@v2.6.2
