@@ -10,7 +10,6 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	controllerruntime "sigs.k8s.io/controller-runtime"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	k8upv1 "github.com/k8up-io/k8up/v2/api/v1"
 	"github.com/k8up-io/k8up/v2/operator/cfg"
@@ -72,7 +71,7 @@ func (r *RestoreExecutor) createRestoreObject(ctx context.Context, restore *k8up
 	batchJob := &batchv1.Job{}
 	batchJob.Name = r.jobName()
 	batchJob.Namespace = restore.Namespace
-	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, batchJob, func() error {
+	err := executor.CreateOrUpdateJob(ctx, r.Client, batchJob, func() error {
 		mutateErr := job.MutateBatchJob(ctx, batchJob, restore, r.Config, r.Client)
 		if mutateErr != nil {
 			return mutateErr

@@ -44,7 +44,7 @@ func (c *CheckExecutor) Execute(ctx context.Context) error {
 	batchJob.Name = c.jobName()
 	batchJob.Namespace = c.check.Namespace
 
-	_, err := controllerruntime.CreateOrUpdate(ctx, c.Client, batchJob, func() error {
+	err := executor.CreateOrUpdateJob(ctx, c.Client, batchJob, func() error {
 		mutateErr := job.MutateBatchJob(ctx, batchJob, c.check, c.Config, c.Client)
 		if mutateErr != nil {
 			return mutateErr
@@ -59,8 +59,7 @@ func (c *CheckExecutor) Execute(ctx context.Context) error {
 		batchJob.Spec.Template.Spec.Containers[0].Args = c.setupArgs()
 
 		return nil
-	},
-	)
+	})
 	if err != nil {
 		c.SetConditionFalseWithMessage(ctx, k8upv1.ConditionReady, k8upv1.ReasonCreationFailed, "could not create job: %v", err)
 		return err

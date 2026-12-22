@@ -10,7 +10,6 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	controllerruntime "sigs.k8s.io/controller-runtime"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	k8upv1 "github.com/k8up-io/k8up/v2/api/v1"
 	"github.com/k8up-io/k8up/v2/operator/cfg"
@@ -37,7 +36,7 @@ func (p *PruneExecutor) Execute(ctx context.Context) error {
 	batchJob.Name = p.jobName()
 	batchJob.Namespace = p.prune.Namespace
 
-	_, err := controllerutil.CreateOrUpdate(ctx, p.Client, batchJob, func() error {
+	err := executor.CreateOrUpdateJob(ctx, p.Client, batchJob, func() error {
 		mutateErr := job.MutateBatchJob(ctx, batchJob, p.prune, p.Config, p.Client)
 		if mutateErr != nil {
 			return mutateErr
