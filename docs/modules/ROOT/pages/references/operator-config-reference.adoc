@@ -22,3 +22,18 @@ Each variable starting with `BACKUP_GLOBAL*` can be used to declare a global def
 For example, if you configure the S3 bucket and credentials here, you won’t have to specify them in the Schedule or Backup resource definitions.
 
 NOTE: It is always possible to overwrite the global settings. Simply declare the specific setting in the relevant resource definition and it will be applied instead of the global default.
+
+== Job Credential Secrets
+
+When a Job uses global credentials, K8up copies those fallback values into a Secret in the Job namespace.
+The Job env uses `secretKeyRef` entries for those values instead of plain values.
+The Secret contains only the fallback credential values. Backend `secretKeyRef` values are not copied.
+
+The Job owns the Secret. Kubernetes removes the Secret when the Job is deleted.
+History cleanup that removes old Jobs also removes their Secrets.
+Users who can read Secrets in the Job namespace can read these values.
+
+The operator needs cluster-wide `create` permission on Secrets.
+Installs that do not use the Helm chart must add this permission.
+
+Jobs created before the upgrade keep their existing plain env until they are deleted.

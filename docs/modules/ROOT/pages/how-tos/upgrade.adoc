@@ -2,6 +2,15 @@
 
 WARNING: Never remove the CRDs, as you might lose the respective resources!
 
+== Credential Secret permissions
+
+New K8up Jobs use a per-Job Secret for fallback global credentials.
+The operator now needs cluster-wide `create` permission on Secrets.
+Helm chart installs get this permission automatically.
+Installs that do not use the Helm chart must add it.
+
+Existing Jobs keep their current env until they are deleted.
+
 [#upgrade_1_to_2]
 == Upgrade K8up from 1.x to 2.x
 
