@@ -22,15 +22,15 @@ func TestRestServerSpec_String(t *testing.T) {
 	}{
 		"https URL": {
 			url:      "https://backup.example.com/repo",
-			expected: "rest:https://$(USER):$(PASSWORD)@backup.example.com/repo",
+			expected: "rest:https://backup.example.com/repo",
 		},
 		"http URL": {
 			url:      "http://localhost:8000/repo",
-			expected: "rest:http://$(USER):$(PASSWORD)@localhost:8000/repo",
+			expected: "rest:http://localhost:8000/repo",
 		},
 		"no protocol": {
 			url:      "backup.example.com",
-			expected: "rest:backup.example.com://$(USER):$(PASSWORD)@",
+			expected: "rest:backup.example.com",
 		},
 	}
 	for name, tc := range tests {
