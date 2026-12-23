@@ -65,4 +65,31 @@ DEBUG_DETIK="true"
 
 	secCont="$(kubectl -n "${DETIK_CLIENT_NAMESPACE}" get podConfig podconfig -ojson | jq -r '.spec.template.spec.volumes[0].name')"
 	verify_job_pod_values 'k8up.io/owned-by=backup_k8up-backup' .spec.volumes[0].name "${secCont}"
+
+	# A Backup without a backend uses the global repository configuration.
+	yq e 'del(.spec.backend) | .metadata.name="global-backup" | .spec.podSecurityContext.runAsUser='$(id -u)'' definitions/backup/backup.yaml | kubectl apply -f -
+
+	wait_until backup/global-backup completed
+	verify "'.status.conditions[?(@.type==\"Completed\")].reason' is 'Succeeded' for Backup named 'global-backup'"
+
+	job_json="$(kubectl -n "${DETIK_CLIENT_NAMESPACE}" get jobs -l 'k8up.io/owned-by=backup_global-backup' -o json)"
+	[ "$(echo "${job_json}" | jq '.items | length')" = "1" ]
+
+	secret_name="$(echo "${job_json}" | jq -r '.items[0].metadata.annotations["k8up.io/credential-secret"]')"
+	[ -n "${secret_name}" ]
+
+	for key in RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+		env_var="$(echo "${job_json}" | jq -c --arg key "${key}" '.items[0].spec.template.spec.containers[0].env[] | select(.name == $key)')"
+		[ -n "${env_var}" ]
+		echo "${env_var}" | jq -e --arg secret "${secret_name}" --arg key "${key}" \
+			'.value == null and .valueFrom.secretKeyRef.name == $secret and .valueFrom.secretKeyRef.key == $key' > /dev/null
+	done
+
+	secret_json="$(kubectl -n "${DETIK_CLIENT_NAMESPACE}" get secret "${secret_name}" -o json)"
+	for pair in "RESTIC_PASSWORD=myreposecret" "AWS_ACCESS_KEY_ID=minioadmin" "AWS_SECRET_ACCESS_KEY=minioadmin"; do
+		key="${pair%%=*}"
+		want="${pair#*=}"
+		got="$(echo "${secret_json}" | jq -r --arg key "${key}" '.data[$key]' | base64 -d)"
+		[ "${got}" = "${want}" ]
+	done
 }

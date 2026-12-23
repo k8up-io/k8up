@@ -23,6 +23,12 @@ rules:
   - watch
 - apiGroups:
   - ""
+  resources:
+  - secrets
+  verbs:
+  - create
+- apiGroups:
+  - ""
   resourceNames:
   - k8up-repo
   resources:

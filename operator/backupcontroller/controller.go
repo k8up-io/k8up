@@ -98,6 +98,10 @@ func (r *BackupReconciler) ReconcileJobStatus(ctx context.Context, obj *k8upv1.B
 
 	numSucceeded, numFailed, numStarted := 0, 0, 0
 	for _, item := range jobList.Items {
+		if err := job.EnsureCredentialSecret(ctx, r.Kube, &item); err != nil {
+			log.Error(err, "could not ensure credential secret", "job", item.Namespace+"/"+item.Name)
+		}
+
 		conditions := item.Status.Conditions
 		if job.HasSucceeded(conditions) {
 			numSucceeded += 1

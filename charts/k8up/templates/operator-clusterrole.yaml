@@ -26,6 +26,12 @@ rules:
       - watch
   - apiGroups:
       - ""
+    resources:
+      - secrets
+    verbs:
+      - create
+  - apiGroups:
+      - ""
     resourceNames:
       - {{ .Values.k8up.repositorySecretName | default "k8up-repo" }}
     resources:
