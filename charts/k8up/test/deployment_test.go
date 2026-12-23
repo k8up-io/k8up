@@ -49,6 +49,28 @@ func Test_Deployment_ShouldRender_EnvironmentVariables(t *testing.T) {
 	assert.Equal(t, "VALUE", envs[8].Value, "Deployment does not use configured Env Value")
 }
 
+func Test_Deployment_ShouldRender_GlobalResourcesAsStrings(t *testing.T) {
+	options := withReleaseNamespace(&helm.Options{
+		SetValues: map[string]string{
+			"k8up.globalResources.requests.cpu":    "1",
+			"k8up.globalResources.requests.memory": "1000",
+			"k8up.globalResources.limits.cpu":      "2",
+			"k8up.globalResources.limits.memory":   "2000",
+		},
+	})
+
+	got := renderDeployment(t, options, false)
+
+	envs := map[string]string{}
+	for _, env := range got.Spec.Template.Spec.Containers[0].Env {
+		envs[env.Name] = env.Value
+	}
+	assert.Equal(t, "1", envs["BACKUP_GLOBAL_CPU_REQUEST"])
+	assert.Equal(t, "1000", envs["BACKUP_GLOBAL_MEMORY_REQUEST"])
+	assert.Equal(t, "2", envs["BACKUP_GLOBAL_CPU_LIMIT"])
+	assert.Equal(t, "2000", envs["BACKUP_GLOBAL_MEMORY_LIMIT"])
+}
+
 func Test_Deployment_ShouldRender_Affinity(t *testing.T) {
 	options := withReleaseNamespace(&helm.Options{
 		ValuesFiles: []string{"testdata/deployment_1.yaml"},

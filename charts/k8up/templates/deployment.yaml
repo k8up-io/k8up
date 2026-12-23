@@ -55,19 +55,19 @@ spec:
           {{- end }}
           {{- with .Values.k8up.globalResources.requests.cpu }}
             - name: BACKUP_GLOBAL_CPU_REQUEST
-              value: {{ . }}
+              value: {{ . | quote }}
           {{- end }}
           {{- with .Values.k8up.globalResources.requests.memory }}
             - name: BACKUP_GLOBAL_MEMORY_REQUEST
-              value: {{ . }}
+              value: {{ . | quote }}
           {{- end }}
           {{- with .Values.k8up.globalResources.limits.cpu }}
             - name: BACKUP_GLOBAL_CPU_LIMIT
-              value: {{ . }}
+              value: {{ . | quote }}
           {{- end }}
           {{- with .Values.k8up.globalResources.limits.memory }}
             - name: BACKUP_GLOBAL_MEMORY_LIMIT
-              value: {{ . }}
+              value: {{ . | quote }}
           {{- end }}
           {{- if .Values.k8up.envVars }}
             {{- toYaml .Values.k8up.envVars | nindent 12 }}
