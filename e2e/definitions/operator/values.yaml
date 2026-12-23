@@ -11,3 +11,13 @@ k8up:
       value: "true"
     - name: BACKUP_GLOBAL_BACKOFF_LIMIT
       value: "2"
+    - name: BACKUP_GLOBALREPOPASSWORD
+      value: "myreposecret"
+    - name: BACKUP_GLOBALACCESSKEYID
+      value: "minioadmin"
+    - name: BACKUP_GLOBALSECRETACCESSKEY
+      value: "minioadmin"
+    - name: BACKUP_GLOBALS3ENDPOINT
+      value: "http://minio.minio-e2e.svc.cluster.local:9000"
+    - name: BACKUP_GLOBALS3BUCKET
+      value: "backup"
