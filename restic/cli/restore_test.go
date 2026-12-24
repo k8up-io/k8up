@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/go-logr/logr"
 	"github.com/stretchr/testify/assert"
@@ -155,7 +156,12 @@ func TestRestore_S3Restore(t *testing.T) {
 				assert.NoError(t, err)
 			}
 			assert.Equal(t, tc.expectWebhook, stats.webhookCalled)
-			assert.Equal(t, tc.expectObject, completed.Load())
+			if tc.expectObject {
+				assert.True(t, completed.Load())
+			} else {
+				// an upload still running in the background must not complete either
+				assert.Never(t, completed.Load, 500*time.Millisecond, 10*time.Millisecond)
+			}
 		})
 	}
 }
@@ -185,4 +191,13 @@ func TestRestore_S3Archive(t *testing.T) {
 
 	assert.ErrorContains(t, err, "bad111")
 	assert.True(t, completed.Load(), "the snapshot after the failing one must be archived")
+}
+
+func TestRestore_S3ArchiveSnapshotsFail(t *testing.T) {
+	r := newFakeRestic(t, "0", &mockStatsHandler{})
+	require.NoError(t, os.WriteFile(r.resticPath, []byte("#!/bin/sh\nexit 7\n"), 0o755))
+
+	err := r.Archive(RestoreOptions{RestoreType: S3Restore}, nil, nil)
+
+	assert.ErrorContains(t, err, "could not list snapshots")
 }

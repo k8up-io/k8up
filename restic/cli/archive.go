@@ -10,9 +10,8 @@ func (r *Restic) Archive(options RestoreOptions, tags ArrayOpts, paths ArrayOpts
 
 	archiveLogger := r.logger.WithName("archive")
 
-	err := r.LastSnapshots(tags, paths)
-	if err != nil {
-		archiveLogger.Error(err, "could not list snapshots")
+	if err := r.LastSnapshots(tags, paths); err != nil {
+		return fmt.Errorf("could not list snapshots: %w", err)
 	}
 
 	archiveLogger.Info("archiving latest snapshots for every host")
