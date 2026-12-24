@@ -309,7 +309,9 @@ func (r *Restic) s3Restore(log logr.Logger, s3Options S3Bucket, snapshot dto.Sna
 	go func(log logr.Logger, stats *RestoreStats, s3writer *io.PipeWriter) {
 		err = r.s3Transmission(log, stats, s3writer)
 		if err != nil {
-			s3TransmissionErrorChannel <- err
+			// Fail the upload, ending the stream normally would store a
+			// truncated archive. The upload then reports the error.
+			_ = s3writer.CloseWithError(err)
 			return
 		}
 
@@ -339,7 +341,9 @@ func (r *Restic) s3Transmission(log logr.Logger, stats *RestoreStats, s3writer *
 	}(log, tgzWriter)
 
 	log.Info("starting restore", "s3 filename", stats.RestoreLocation)
-	r.doRestore(log, latestSnap, snapRoot, tgzWriter)
+	if err := r.doRestore(log, latestSnap, snapRoot, tgzWriter); err != nil {
+		return err
+	}
 	log.Info("restore finished")
 
 	return nil
@@ -361,7 +365,7 @@ func (r *Restic) tgzWriter(uploadWritePipe *io.PipeWriter, tarHeader *tar.Header
 	return tgzWriter, nil
 }
 
-func (r *Restic) doRestore(log logr.Logger, latestSnap dto.Snapshot, snapRoot string, finalWriter io.WriteCloser) {
+func (r *Restic) doRestore(log logr.Logger, latestSnap dto.Snapshot, snapRoot string, finalWriter io.WriteCloser) error {
 	opts := CommandOptions{
 		Path:   r.resticPath,
 		Args:   r.globalFlags.ApplyToCommand("dump", latestSnap.ID, snapRoot),
@@ -371,6 +375,8 @@ func (r *Restic) doRestore(log logr.Logger, latestSnap dto.Snapshot, snapRoot st
 
 	cmd := NewCommand(r.ctx, log, opts)
 	cmd.Run()
+
+	return cmd.FatalError
 }
 
 func (r *Restic) s3Connect(ctx context.Context, s3Options S3Bucket, fileName string) (chan error, *io.PipeWriter, error) {
