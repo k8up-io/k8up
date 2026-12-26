@@ -104,7 +104,7 @@ var (
 			&cli.IntFlag{Destination: &cfg.Config.PruneKeepWeekly, Name: "keepWeekly", EnvVars: []string{"KEEP_WEEKLY"}, Usage: "While pruning, keep weekly snapshots"},
 			&cli.IntFlag{Destination: &cfg.Config.PruneKeepMonthly, Name: "keepMonthly", EnvVars: []string{"KEEP_MONTHLY"}, Usage: "While pruning, keep monthly snapshots"},
 			&cli.IntFlag{Destination: &cfg.Config.PruneKeepYearly, Name: "keepYearly", EnvVars: []string{"KEEP_YEARLY"}, Usage: "While pruning, keep yearly snapshots"},
-			&cli.BoolFlag{Destination: &cfg.Config.PruneKeepTags, Name: "keepTags", EnvVars: []string{"KEEP_TAG", "KEEP_TAGS"}, Usage: "While pruning, keep tagged snapshots"},
+			&cli.StringSliceFlag{Name: "keepTags", EnvVars: []string{"KEEP_TAG", "KEEP_TAGS"}, Usage: "While pruning, keep all snapshots that have one of the comma separated `tags`"},
 
 			&cli.StringFlag{Destination: &cfg.Config.PruneKeepWithinHourly, Name: "keepWithinHourly", EnvVars: []string{"KEEP_WITHIN_HOURLY"}, Usage: "While pruning, keep hourly snapshots within the given duration, e.g. '2y5m7d3h'"},
 			&cli.StringFlag{Destination: &cfg.Config.PruneKeepWithinDaily, Name: "keepWithinDaily", EnvVars: []string{"KEEP_WITHIN_DAILY"}, Usage: "While pruning, keep daily snapshots within the given duration, e.g. '2y5m7d3h'"},
@@ -142,6 +142,8 @@ func resticMain(c *cli.Context) error {
 	cfg.Config.FilesFromVerbatim = cmd.SplitAtComma(c.StringSlice("filesFromVerbatim"))
 	cfg.Config.IExclude = cmd.SplitAtComma(c.StringSlice("iExclude"))
 	cfg.Config.IExcludeFile = cmd.SplitAtComma(c.StringSlice("iExcludeFile"))
+
+	cfg.Config.PruneKeepTags = cmd.SplitAtComma(c.StringSlice("keepTags"))
 
 	err := cfg.Config.Validate()
 	if err != nil {

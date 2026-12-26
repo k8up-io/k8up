@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/k8up-io/k8up/v2/restic/cfg"
 	"github.com/k8up-io/k8up/v2/restic/logging"
@@ -42,8 +43,13 @@ func (r *Restic) Prune(tags ArrayOpts) error {
 		}
 	}
 
-	if cfg.Config.PruneKeepTags {
-		args = append(args, "--keep-tag")
+	seen := map[string]bool{}
+	for _, tag := range cfg.Config.PruneKeepTags {
+		// restic keeps all untagged snapshots if it is given an empty tag
+		if tag = strings.TrimSpace(tag); tag != "" && !seen[tag] {
+			seen[tag] = true
+			args = append(args, "--keep-tag", tag)
+		}
 	}
 	if cfg.Config.Hostname != "" {
 		args = append(args, "--host="+cfg.Config.Hostname)
