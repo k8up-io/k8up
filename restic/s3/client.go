@@ -88,8 +88,8 @@ func (c *Client) Connect(ctx context.Context) error {
 	}
 
 	c.bucket = strings.Replace(u.Path, "/", "", 1)
-	c.Endpoint = u.Host
-	mc, err := minio.New(c.Endpoint, &minio.Options{
+	endpoint := u.Host
+	mc, err := minio.New(endpoint, &minio.Options{
 		Creds:     credentials.NewStaticV4(c.AccessKeyID, c.SecretAccessKey, ""),
 		Secure:    ssl,
 		Transport: TransportRoundTripper,
@@ -101,17 +101,6 @@ func (c *Client) Connect(ctx context.Context) error {
 	}
 
 	return err
-}
-
-func (c *Client) createBucket(ctx context.Context) error {
-	exists, err := c.minioClient.BucketExists(ctx, c.bucket)
-	// Workaround for upstream bug -> australian s3 returns error on non existing bucket.
-	if !exists && (err == nil || strings.Contains(err.Error(), "exist")) {
-		return c.minioClient.MakeBucket(ctx, c.bucket, minio.MakeBucketOptions{})
-	} else if err != nil {
-		return err
-	}
-	return nil
 }
 
 // Upload uploads a io.Reader object to the configured endpoint
@@ -160,6 +149,8 @@ func (c *Client) ListObjects(ctx context.Context) ([]minio.ObjectInfo, error) {
 	doneCh := make(chan struct{})
 
 	defer close(doneCh)
+
+	_ = doneCh
 
 	tmpInfos := make([]minio.ObjectInfo, 0)
 	objectCh := c.minioClient.ListObjects(ctx, c.bucket, minio.ListObjectsOptions{Recursive: true})
